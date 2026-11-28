@@ -324,7 +324,7 @@ start_level:
 	; Set route sign for the bus at the start of the level
 	; Note: we subtract one from the level number because there is no sign
 	; numbered one and thus value 1 refers to sign 2 while value 2 refers to
-	; sign 3 and so on
+	; sign 3 and so on, while zero is the finish (checkered flag) sign
 	move.b  (RAM_level_num).w, (RAM_bus_route_sign).w
 	subq.b  #1, (RAM_bus_route_sign).w
 
@@ -352,6 +352,12 @@ start_level:
 	move.b  d0, (RAM_bus_num_rear_characters).w
 
 	move.b  #SEQ_INITIAL, (RAM_sequence_step).w
+
+	; If it is level 1, set the flag to skip the initial sequence
+	cmpi.b  #1, (RAM_level_num).w
+	bne.s   .dont_skip_initial_sequence
+	bset.b  #0, (RAM_sequence_flags).w
+.dont_skip_initial_sequence:
 
 	move.b  2(a0), (RAM_level_sky_color).w
 	move.b  3(a0), (RAM_level_bgm).w

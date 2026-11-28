@@ -274,37 +274,41 @@ add_crack_particles:
 ; ------------------------------------------------------------------------------
 
 move_bus_to_end:
-	clr.l   (RAM_bus_acc).w
-	clr.l   (RAM_bus_xvel).w
-
 	move.w  (RAM_level_size_pixels).w, d0
 	subi.w  #456, d0
+
+	; Nothing to do if the bus is already at the end
+	cmp.w   (RAM_bus_x).w, d0
+	ble.s   .ret
+
 	move.w  d0, (RAM_bus_x).w
 	clr.w   (RAM_bus_x+2).w
 	move.w  d0, (RAM_bus_init_x).w
 
-	; Make rear door closed
+	clr.l   (RAM_bus_acc).w
+	clr.l   (RAM_bus_xvel).w
+
+	; Ensure the rear door is closed
 	lea     (RAM_anims+ANIM_BUS_DOOR_REAR).w, a0
 	clr.b   (a0)      ; Current frame
 	move.b  #3, 1(a0) ; Last frame
 	clr.b   4(a0)     ; Flags (not running, no reverse, no loop)
 
-	; Make front door open
+	; Ensure the front door is open
 	lea     (RAM_anims+ANIM_BUS_DOOR_FRONT).w, a0
 	move.b  #3, (a0)  ; Current frame
 	move.b  #3, 1(a0) ; Last frame
 	move.b  #2, 4(a0) ; Flags (not running, reverse, no loop)
 
-	; Set bus route sign for the bus at the end of the level
-	; Note: zero refers to the goal sign and, since there is no sign numbered
-	; 1, the value 1 refers to sign 2 while the value 2 refers to sign 3 and
-	; so on; so, if the level number is 1, the displayed sign is 2
-	move.b  (RAM_level_num).w, (RAM_bus_route_sign).w
-	btst.b  #6, (RAM_play_flags).w ; Check "last level" flag
-	beq.s   .not_last_level
-	clr.b   (RAM_bus_route_sign).w ; Display goal sign
-.not_last_level:
+	; Set the bus route sign to the one corresponding to the next level
+	addq.b  #1, (RAM_bus_route_sign).w
 
+	; If it is the last level, use the finish (checkered flag) sign
+	btst.b  #6, (RAM_play_flags).w ; Check "last level" flag
+	beq.s   .ret
+	clr.b   (RAM_bus_route_sign).w
+
+.ret:
 	rts
 
 ; ------------------------------------------------------------------------------
@@ -2629,19 +2633,14 @@ update_sequence:
 
 	addq.b  #1, (RAM_sequence_step).w ; Next sequence step
 
-	; Check if the initial sequence should be skipped
-	cmpi.b  #1, (RAM_level_num).w
-	beq.s   .seq_10_skip
 	btst.b  #0, (RAM_sequence_flags).w ; Check "skip initial sequence" flag
-	bne.s   .seq_10_skip
-	bra.s   .seq_10_no_skip
+	beq.s   .seq_10_no_skip
 
-.seq_10_skip:
 	bclr.b  #0, (RAM_sequence_flags).w ; Clear "skip initial sequence" flag
 	bsr     move_bus_to_end
 	move.b  #SEQ_NORMAL_PLAY_START, (RAM_sequence_step).w
-.seq_10_no_skip:
 
+.seq_10_no_skip:
 	move.b  (FPSVAL_1_S).w, (RAM_sequence_delay).w
 	rts
 
