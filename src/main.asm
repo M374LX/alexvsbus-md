@@ -379,7 +379,7 @@ start_level:
 	; Store level width in pixels in RAM
 	move.w  d0, (RAM_level_size_pixels).w
 
-	; Position the first bus stop sign (absent if the level number is 1)
+	; Position the first bus stop sign (absent if it is the first level)
 	clr.w   (RAM_bus_stop_sign1_x).w
 	cmpi.b  #1, (RAM_level_num).w
 	ble.s   .first_sign_absent

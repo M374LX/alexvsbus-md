@@ -314,15 +314,9 @@ move_bus_to_end:
 ; ------------------------------------------------------------------------------
 
 show_player_in_bus:
-	clr.b    (RAM_cutscene_objs).w
-
+	clr.b   (RAM_cutscene_objs).w
 	move.b  #PLAYER_STATE_INACTIVE, (RAM_player_state).w
-
-	; Clear "visible" flag
-	bclr.b  #0, (RAM_player_flags).w
-
 	move.b  #BUS_FRONT_CHAR_PLAYER, (RAM_bus_front_character).w
-
 	rts
 
 ; ------------------------------------------------------------------------------
@@ -340,7 +334,7 @@ begin_update:
 	move.l  (RAM_player_y).w, (RAM_player_old_y).w
 	move.b  (RAM_player_state).w, (RAM_player_old_state).w
 	move.b  (RAM_player_anim_type).w, (RAM_player_old_anim_type).w
-	bclr.b  #1, (RAM_player_flags).w ; Clear "on floor" flag
+	bclr.b  #0, (RAM_player_flags).w ; Clear "on floor" flag
 
 	tst.b   (RAM_jump_timeout).w
 	ble.s   .ret
@@ -1258,7 +1252,7 @@ handle_solids:
 	move.l  d0, (RAM_player_x).w
 .not_on_ledge:
 
-	bset.b  #1, (RAM_player_flags).w ; Set "on floor" flag
+	bset.b  #0, (RAM_player_flags).w ; Set "on floor" flag
 
 	; Apply bottom limit
 	moveq   #0, d0
@@ -1906,7 +1900,7 @@ do_player_state_specifics:
 	move.l  d0, (RAM_player_acc).w
 
 	; Handle jumps
-	btst.b  #1, (RAM_player_flags).w ; Check "on floor" flag
+	btst.b  #0, (RAM_player_flags).w ; Check "on floor" flag
 	beq.s   .no_jump
 	tst.b   (RAM_jump_timeout).w
 	ble.s   .no_jump
@@ -1918,7 +1912,7 @@ do_player_state_specifics:
 
 	; Decide animation type
 	move.b  #PLAYER_ANIM_STAND, d0 ; Default to standing animation
-	btst.b  #1, (RAM_player_flags).w ; Check "on floor" flag
+	btst.b  #0, (RAM_player_flags).w ; Check "on floor" flag
 	beq.s   .anim_jump
 	tst.l   (RAM_player_xvel).w
 	bgt.s   .anim_walk
@@ -1939,7 +1933,7 @@ do_player_state_specifics:
 .state_slip:
 	tst.b   d2 ; Has player's state just changed?
 	bne.s   .ret ; If so, branch
-	btst.b  #1, (RAM_player_flags).w ; Is player on floor?
+	btst.b  #0, (RAM_player_flags).w ; Is player on floor?
 	beq.s   .ret ; If not, branch
 
 	move.l  #0, (RAM_player_xvel).w
@@ -1964,7 +1958,7 @@ do_player_state_specifics:
 
 	move.w  #PLAYER_HEIGHT_NORMAL, (RAM_player_height).w
 
-	btst.b  #1, (RAM_player_flags).w ; Is player on floor?
+	btst.b  #0, (RAM_player_flags).w ; Is player on floor?
 	beq.s   .ret ; If not, branch
 
 	clr.b   (RAM_player_state).w
@@ -1974,7 +1968,7 @@ do_player_state_specifics:
 .state_throwback:
 	tst.b   d2 ; Has player's state just changed?
 	bne.s   .ret ; If so, branch
-	btst.b  #1, (RAM_player_flags).w ; Is player on floor?
+	btst.b  #0, (RAM_player_flags).w ; Is player on floor?
 	beq.s   .ret ; If not branch
 
 	clr.b   (RAM_player_state).w ; Change to normal state
@@ -1997,8 +1991,6 @@ do_player_state_specifics:
 	;Prevent jump if the button is held until the flicker finishes
 	clr.b   (RAM_jump_timeout).w
 
-	bchg.b  #0, (RAM_player_flags).w ; Toggle player character's visibility
-
 	subq.b  #1, (RAM_player_flicker_delay).w
 	bhi.s   .ret ; Branch if the delay is not over yet
 
@@ -2012,7 +2004,7 @@ do_player_state_specifics:
 handle_fall_sound:
 	btst.b  #2, (RAM_play_flags).w   ; Check "time up" flag
 	bne.s   .ret
-	btst.b  #2, (RAM_player_flags).w ; Check "fell" flag
+	btst.b  #1, (RAM_player_flags).w ; Check "fell" flag
 	bne.s   .ret
 	tst.b   (RAM_cur_passageway).w
 	bge.s   .ret
@@ -2024,7 +2016,7 @@ handle_fall_sound:
 	cmpi.w  #(FLOOR_Y+8), d0
 	ble.s   .ret
 
-	bset.b  #2, (RAM_player_flags).w ; Set "fell" flag
+	bset.b  #1, (RAM_player_flags).w ; Set "fell" flag
 
 	moveq   #SFX_FALL, d0
 	bra     sound_play_sfx
@@ -2079,7 +2071,7 @@ handle_respawn:
 	move.l  d1, (RAM_player_old_y).w
 
 	move.b  #PLAYER_STATE_FLICKER, (RAM_player_state).w
-	bclr.b  #2, (RAM_player_flags).w ; Clear "fell" flag
+	bclr.b  #1, (RAM_player_flags).w ; Clear "fell" flag
 
 	; Discard fractional part of respawn point X position
 	swap.w  d0
@@ -2112,7 +2104,6 @@ handle_player_state_change:
 	moveq   #0, d0
 	move.l  d0, (RAM_player_acc).w
 	move.l  d0, (RAM_player_dec).w
-	bset.b  #0, (RAM_player_flags).w ; Set player visible flag
 	move.w  #PLAYER_HEIGHT_NORMAL, (RAM_player_height).w
 
 	add.w   d2, d2
@@ -2169,15 +2160,11 @@ handle_player_state_change:
 	rts
 
 .state_inactive:
-	moveq   #-1, d0
-	move.l  d0, (RAM_player_x).w
-	move.l  d0, (RAM_player_y).w
 	moveq   #0, d0
 	move.l  d0, (RAM_player_xvel).w
 	move.l  d0, (RAM_player_yvel).w
 	move.l  d0, (RAM_player_acc).w
 	move.l  d0, (RAM_player_grav).w
-	bclr.b  #0, (RAM_player_flags).w ; Clear "visible" flag
 	rts
 
 ; ------------------------------------------------------------------------------
@@ -2248,7 +2235,7 @@ keep_player_within_limits:
 	move.l  d0, (RAM_player_x).w
 	move.l  #0, (RAM_player_xvel).w
 
-	btst.b  #1, (RAM_player_flags).w ; Test player on floor flag
+	btst.b  #0, (RAM_player_flags).w ; Test player on floor flag
 	beq.s   .ret
 
 	move.b  #PLAYER_ANIM_STAND, (RAM_player_anim_type).w
@@ -3150,7 +3137,7 @@ update_sequence:
 	cmp.w   6(a0), d0
 	bge     .ret
 
-	bclr.b  #0, (RAM_player_flags).w ; Clear "visible" flag
+	move.b  #PLAYER_STATE_INACTIVE, (RAM_player_state).w
 
 	; Bird dung hits the player character
 	move.b  #COBJ_PLAYER_CLEAN_DUNG, (a0)+
@@ -3181,7 +3168,7 @@ update_sequence:
 
 .seq_93:
 	; Player character finishes cleaning the dung
-	bset.b  #0, (RAM_player_flags).w ; Set "visible" flag
+	move.b  #PLAYER_STATE_NORMAL, (RAM_player_state).w
 	clr.b   (RAM_cutscene_objs).w
 
 	move.b  (FPSVAL_0_2_S).w, (RAM_sequence_delay).w
@@ -3265,7 +3252,7 @@ update_sequence:
 	; Player character starts running crazily
 	clr.l   (RAM_bus_acc).w
 	clr.l   (RAM_bus_xvel).w
-	bclr.b  #0, (RAM_player_flags).w ; Clear "visible" flag
+	move.b  #PLAYER_STATE_INACTIVE, (RAM_player_state).w
 	move.b  #COBJ_PLAYER_RUN, (a0)
 	move.l  (RAM_player_x).w, 2(a0)
 	move.l  (RAM_player_y).w, 6(a0)
@@ -3322,7 +3309,6 @@ update_sequence:
 	rts
 
 .seq_110:  ; SEQ_ENDING
-	bclr.b  #0, (RAM_player_flags).w ; Clear "visible" flag
 	move.b  #PLAYER_STATE_INACTIVE, (RAM_player_state).w
 
 	move.w  #672, (RAM_camera_x).w

@@ -28,19 +28,13 @@
 
 menu_update:
 	move.b  (RAM_menu_flags).w, (RAM_menu_flags_prev).w
-	bclr.b  #2, (RAM_menu_flags).w ; Clear "item changed" flag
+	bclr.b  #1, (RAM_menu_flags).w ; Clear "item changed" flag
 	clr.b   (RAM_menu_action).w
 
-	; Check if a level has been selected
+	; Nothing to do if a level has been selected
 	btst.b  #0, (RAM_menu_flags).w
-	beq.s   .level_not_selected
+	bne     .ret
 
-	; If so, toggle the visibility of the menu item corresponding to the
-	; selected level
-	bchg.b  #1, (RAM_menu_flags).w
-	rts
-
-.level_not_selected:
 	move.b  (RAM_menu_type).w, (RAM_menu_type_prev).w
 	move.b  (RAM_menu_last_item).w, (RAM_menu_last_item_prev).w
 	clr.b   (RAM_menu_action).w
@@ -131,7 +125,7 @@ menu_update:
 	beq.s   .ret
 
 	; If so, set the "item changed" flag and play a sound effect
-	bset.b  #2, (RAM_menu_flags).w
+	bset.b  #1, (RAM_menu_flags).w
 	moveq   #SFX_SELECT, d0
 	bra     sound_play_sfx
 
@@ -387,12 +381,12 @@ menu_confirm:
 	bra     handle_cheat
 
 .settings_item_music:
-	bset.b  #2, (RAM_menu_flags).w  ; Set "item changed" flag
+	bset.b  #1, (RAM_menu_flags).w  ; Set "item changed" flag
 	not.b   (RAM_bgm_off).w
 	bra     sound_toggle_bgm
 
 .settings_item_sfx:
-	bset.b  #2, (RAM_menu_flags).w  ; Set "item changed" flag
+	bset.b  #1, (RAM_menu_flags).w  ; Set "item changed" flag
 	not.b   (RAM_sfx_off).w
 	bra     sound_toggle_sfx
 

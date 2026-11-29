@@ -71,8 +71,7 @@ RAM_menu_stack_size:            equ $FFFF8038
 
 ; The flags are:
 ; 0 - Level selected
-; 1 - Selected level menu item hidden
-; 2 - Item or on/off value changed
+; 1 - Item or on/off value changed
 RAM_menu_flags:                 equ $FFFF8039
 RAM_menu_flags_prev:            equ $FFFF803A
 
@@ -102,6 +101,10 @@ RAM_redraw_mode:                equ $FFFF80B0
 
 ; Simple flag to force a full redraw
 RAM_force_full_redraw:          equ $FFFF80B1
+
+; Boolean byte that determines whether or not flickering stuff is shown (toggled
+; every frame)
+RAM_flicker_show:               equ $FFFF80B2
 
 RAM_level_block_buffer:         equ $FFFF8100
 RAM_vehicle_buffer:             equ $FFFF8800
@@ -205,9 +208,8 @@ RAM_player_grav:                equ $FFFF9088
 RAM_player_state:               equ $FFFF908C
 
 ; The flags are:
-; 0 - Visible
-; 1 - On floor
-; 2 - Fell
+; 0 - On floor
+; 1 - Fell
 RAM_player_flags:               equ $FFFF908D
 
 RAM_player_anim_type:           equ $FFFF908E

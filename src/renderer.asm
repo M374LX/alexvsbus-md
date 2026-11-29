@@ -46,6 +46,9 @@ renderer_init:
 ; ------------------------------------------------------------------------------
 
 renderer_draw:
+	; Toggle flickering stuff
+	not.b   (RAM_flicker_show).w
+
 	; Clear sprite buffer
 	move.b  #78, (RAM_sprite_buffer_free_slots).w
 	clr.w   (RAM_sprite_buffer_next_offs).w
@@ -316,7 +319,9 @@ scr_draw_menu:
 
 	; Flicker selected level menu item by scrolling plane A vertically
 	moveq   #0, d0
-	btst.b  #1, (RAM_menu_flags).w
+	btst.b  #0, (RAM_menu_flags).w
+	beq.s   .level_item_visible
+	tst.b   (RAM_flicker_show).w
 	beq.s   .level_item_visible
 	subq.b  #1, d0
 .level_item_visible:
@@ -325,7 +330,7 @@ scr_draw_menu:
 	; Show or hide the logo by scrolling plane B vertically (it is visible
 	; only on the main menu)
 	moveq   #0, d0
-	tst.b   (RAM_menu_type).w
+	tst.b   (RAM_menu_type).w ; MENU_MAIN = 0
 	beq.s   .logo_visible
 	subq.b  #1, d0
 .logo_visible:
@@ -345,7 +350,7 @@ scr_draw_menu:
 
 	; If only the selected menu item or an on/off value has changed, redraw
 	; only the menu items
-	btst.b  #2, (RAM_menu_flags).w
+	btst.b  #1, (RAM_menu_flags).w
 	bne     draw_menu_items
 	rts
 
@@ -1893,9 +1898,15 @@ add_play_sprites:
 ;--------------------------------------;
 
 	; Check if the player character is visible
-	btst.b  #0, (RAM_player_flags).w
+	move.b  (RAM_player_state).w, d0
+	cmpi.b  #PLAYER_STATE_INACTIVE, d0
 	beq     .player_sprites_done
+	cmpi.b  #PLAYER_STATE_FLICKER, d0
+	bne.s   .player_visible
+	tst.b   (RAM_flicker_show).w
+	bne     .player_sprites_done
 
+.player_visible:
 	; Determine spritemap for player character's current animation type
 	moveq   #0, d0
 	move.b  (RAM_player_anim_type).w, d0
